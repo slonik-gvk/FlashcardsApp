@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,7 +29,7 @@ namespace FlashcardsApp.ViewModels
         public StudyViewModel(List<Card> cards, Action onBack)
         {
             _onBack = onBack;
-            foreach (var card in cards)
+            foreach (var card in cards.OrderBy(_=> Random.Shared.Next()))
                 _cardsQueue.Enqueue(card);
 
             NextCard();
