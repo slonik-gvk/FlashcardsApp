@@ -1,83 +1,86 @@
-﻿using System;
-using System.Linq;
-using System.Collections.Generic;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using FlashcardsApp.Data;
-using FlashcardsApp.Models;
+﻿using System; 
+using System.Collections.Generic; // Нужно для списков и очереди
+using System.Linq; // Нужно для перемешивания карточек
+using CommunityToolkit.Mvvm.ComponentModel; // Инструмент для обновления экрана
+using CommunityToolkit.Mvvm.Input; // Инструмент для работы кнопок
+using FlashcardsApp.Data; // Подключаем базу данных
+using FlashcardsApp.Models; // Подключаем шаблоны Deck и Card
 
-namespace FlashcardsApp.ViewModels
+namespace FlashcardsApp.ViewModels // Папка с логикой экранов
 {
-    public partial class StudyViewModel : ObservableObject
+    public partial class StudyViewModel : ObservableObject // Логика экрана тренировки
     {
-        private readonly Queue<Card> _cardsQueue = new();
-        private readonly AppDbContext _db = new();
-        private readonly Action _onBack;
+        private readonly Queue<Card> _cardsQueue = new(); // Очередь карточек на текущую тренировку
+        private readonly AppDbContext _db = new(); // Подключение к базе данных
+        private readonly Action _onBack; // Действие для возврата назад
 
-        [ObservableProperty]
-        private Card? _currentCard;
+        [ObservableProperty] // Автоматически обновляет экран при смене карточки
+        private Card? _currentCard; // Карточка, которая сейчас на экране
 
-        [ObservableProperty]
-        private bool _isAnswerVisible;
+        [ObservableProperty] // Обновляет экран при показе/скрытии ответа
+        private bool _isAnswerVisible; // Виден ли сейчас ответ (да/нет)
 
-        [ObservableProperty]
-        private int _remainingCount;
+        [ObservableProperty] // Обновляет цифру счётчика на экране
+        private int _remainingCount; // Сколько карточек осталось
 
-        [ObservableProperty]
-        private bool _isFinished;
+        [ObservableProperty] // Переключает на финальный экран в конце
+        private bool _isFinished; // Закончилась ли тренировка (да/нет)
 
-        public StudyViewModel(List<Card> cards, Action onBack)
+        public StudyViewModel(List<Card> cards, Action onBack) // Запуск тренировки
         {
-            _onBack = onBack;
-            foreach (var card in cards.OrderBy(_=> Random.Shared.Next()))
-                _cardsQueue.Enqueue(card);
+            _onBack = onBack; // Запоминаем, как вернуться назад
 
-            NextCard();
+            var shuffledCards = cards.OrderBy(_ => Random.Shared.Next()); // Перемешиваем карточки случайно
+
+            foreach (var card in shuffledCards) // Берём каждую перемешанную карточку
+                _cardsQueue.Enqueue(card); // Кладём её в очередь
+
+            NextCard(); // Показываем первую карточку
         }
 
-        [RelayCommand]
-        private void ShowAnswer() => IsAnswerVisible = true;
+        [RelayCommand] // Привязка к кнопке "Показать ответ"
+        private void ShowAnswer() => IsAnswerVisible = true; // Делаем ответ видимым
 
-        [RelayCommand]
+        [RelayCommand] // Привязка к кнопке "Знаю"
         private void AnswerKnown()
         {
-            if (CurrentCard == null) return;
-            CurrentCard.CorrectCount++;
-            _db.Cards.Update(CurrentCard);
-            _db.SaveChanges();
-            NextCard();
+            if (CurrentCard == null) return; // Если карточки нет — выходим
+            CurrentCard.CorrectCount++; // Прибавляем +1 к правильным ответам
+            _db.Cards.Update(CurrentCard); // Готовим обновление в базе
+            _db.SaveChanges(); // Сохраняем в файл
+            NextCard(); // Берём следующую карточку (эту в очередь не возвращаем)
         }
 
-        [RelayCommand]
+        [RelayCommand] // Привязка к кнопке "Не знаю"
         private void AnswerUnknown()
         {
-            if (CurrentCard == null) return;
-            CurrentCard.WrongCount++;
-            _db.Cards.Update(CurrentCard);
-            _db.SaveChanges();
+            if (CurrentCard == null) return; // Если карточки нет — выходим
+            CurrentCard.WrongCount++; // Прибавляем +1 к ошибкам
+            _db.Cards.Update(CurrentCard); // Готовим обновление в базе
+            _db.SaveChanges(); // Сохраняем в файл
 
-            // Возвращаем в конец очереди, чтобы спросить снова
-            _cardsQueue.Enqueue(CurrentCard);
-            NextCard();
+            _cardsQueue.Enqueue(CurrentCard); // Возвращаем карточку в конец очереди, чтобы спросить снова
+            NextCard(); // Берём следующую карточку
         }
 
-        [RelayCommand]
-        private void GoBack() => _onBack?.Invoke();
+        [RelayCommand] // Привязка к кнопке "Назад"
+        private void GoBack() => _onBack?.Invoke(); // Возвращаемся на главный экран
 
-        private void NextCard()
+        private void NextCard() // Переход к следующей карточке
         {
-            IsAnswerVisible = false;
-            if (_cardsQueue.Count > 0)
+            IsAnswerVisible = false; // Прячем ответ
+
+            if (_cardsQueue.Count > 0) // Если в очереди ещё есть карточки
             {
-                CurrentCard = _cardsQueue.Dequeue();
-                RemainingCount = _cardsQueue.Count + 1;
-                IsFinished = false;
+                CurrentCard = _cardsQueue.Dequeue(); // Достаём следующую из очереди
+                RemainingCount = _cardsQueue.Count + 1; // Считаем, сколько осталось
+                IsFinished = false; // Тренировка ещё идёт
             }
-            else
+            else // Если очередь пуста
             {
-                CurrentCard = null;
-                RemainingCount = 0;
-                IsFinished = true;
+                CurrentCard = null; // Убираем карточку
+                RemainingCount = 0; // Осталось 0
+                IsFinished = true; // Показываем экран "Все карточки изучены"
             }
         }
     }

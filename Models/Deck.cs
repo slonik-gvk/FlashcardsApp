@@ -1,11 +1,11 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections.Generic; //Для работы со списками 
 
-namespace FlashcardsApp.Models
+namespace FlashcardsApp.Models // Папка с шаблонами данных 
 {
-    public class Deck
+    public class Deck // Шаблон темы(Колоды)
     {
-        public int Id { get; set; }
-        public string Title { get; set; } = string.Empty;
-        public List<Card> Cards { get; set; } = new();
+        public int Id { get; set; } //Уникальный номер темы в базе
+        public string Title { get; set; } = string.Empty; //Название темы
+        public List<Card> Cards { get; set; } = new(); //Список всех карточек внутри этой темы
     }
 }
